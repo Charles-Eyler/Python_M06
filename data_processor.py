@@ -87,9 +87,10 @@ class LogProcessor(DataProcessor):
 
     def validate(self, data: Any) -> bool:
         if data.__class__ == dict:
-            for key, value in data:
+            for key, value in data.items():
                 if key.__class__ != str or value.__class__ != str:
                     return False
+            return True
         elif data.__class__ == list:
             for key in data:
                 if key.__class__ == dict:
@@ -104,59 +105,71 @@ class LogProcessor(DataProcessor):
             raise ValueError
             return
         if data.__class__ == dict:
-            for key in data:
-                self.out_list.append(self.rank)
-                self.out_list.append(f"{key["log_level"]}: {key["log_entry"]}")
-                self.rank += 1
+            next_key = True
+            for key, value in data.items():
+                if next_key is True:
+                    previous = key
+                    next_key = False
+                else:
+                    self.out_list.append(self.rank)
+                    self.out_list.append(f"{data[previous]}: {data[key]}")
+                    self.rank += 1
+                    next_key = True
 
         else:
             for item in data:
-                for key in item:
-                    self.out_list.append(self.rank)
-                    self.out_list.append(f"{key["log_level"]}:"
-                                         f" {key["log_entry"]}")
-                    self.rank += 1
+                next_key = True
+                for key, value in item.items():
+                    if next_key is True:
+                        previous = key
+                        next_key = False
+                    else:
+                        self.out_list.append(self.rank)
+                        self.out_list.append(f"{item[previous]}: {item[key]}")
+                        self.rank += 1
+                        next_key = True
 
 
 def processing_data():
-    # i = 0
-    # num_data = NumericProcessor()
-    # print("=== Code Nexus - Data Processor ===\n")
-    # print("Testing Numeric Processor...")
-    # print(" Trying to validate input \'42\':", num_data.validate(42))
-    # print(" Trying to validate input \'HELLO\':",
-    #       num_data.validate("HELLO"))
-    # print(" Test invalid ingestion of string 'foo' without prior validation:")
-    # try:
-    #     num_data.ingest("foo")
-    # except ValueError:
-    #     print(" Got exception: Improper numeric data")
+    i = 0
+    num_data = NumericProcessor()
+    print("=== Code Nexus - Data Processor ===\n")
+    print("Testing Numeric Processor...")
+    print(" Trying to validate input \'42\':", num_data.validate(42))
+    print(" Trying to validate input \'HELLO\':",
+          num_data.validate("HELLO"))
+    print(" Test invalid ingestion of string 'foo' without prior validation:")
+    try:
+        num_data.ingest("foo")
+    except ValueError:
+        print(" Got exception: Improper numeric data")
 
-    # print(" Processing data: [1, 2, 3, 4, 5]")
-    # list_of_numbers = NumericProcessor()
-    # num_list: list[int] = [1, 2, 3, 4, 5]
-    # list_of_numbers.ingest(num_list)
-    # print(" Extracting 3 values...")
-    # while i < 3:
-    #     rank, num = list_of_numbers.output()
-    #     print(f" Extracting {rank}: {num}")
-    #     i += 1
-    # str_data = TextProcessor()
-    # print("\nTesting Text Processor...")
-    # print(" Trying to validate input \'42\':", str_data.validate(42))
-    # str_list = TextProcessor()
-    # print(" Processing data: ['Hello', 'Nexus', 'World']")
-    # word_list = ["Hello", "Nexus", "World"]
-    # str_list.ingest(word_list)
-    # i = 0
-    # print(" Extracting 2 values...")
-    # while i < 2:
-    #     rank, str = str_list.output()
-    #     print(f" Extracting {rank}: {str}")
-    #     i += 1
+    print(" Processing data: [1, 2, 3, 4, 5]")
+    list_of_numbers = NumericProcessor()
+    num_list: list[int] = [1, 2, 3, 4, 5]
+    list_of_numbers.ingest(num_list)
+    print(" Extracting 3 values...")
+    while i < 3:
+        rank, num = list_of_numbers.output()
+        print(f" Extracting {rank}: {num}")
+        i += 1
+    str_data = TextProcessor()
+    print("\nTesting Text Processor...")
+    print(" Trying to validate input \'42\':", str_data.validate(42))
+    str_list = TextProcessor()
+    print(" Processing data: ['Hello', 'Nexus', 'World']")
+    word_list = ["Hello", "Nexus", "World"]
+    str_list.ingest(word_list)
+    i = 0
+    print(" Extracting 2 values...")
+    while i < 2:
+        rank, str = str_list.output()
+        print(f" Extracting {rank}: {str}")
+        i += 1
     logs_record = LogProcessor()
-    logs = [{'log_level': 'NOTICE', 'log_message': 'Connection to server'},
-            {'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}]
+    logs = [
+        {'log_level': 'NOTICE', 'log_message': 'Connection to server'},
+        {'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}]
     print("\nTesting Log Processor...")
     print(" Trying to validate input \'Hello\':",
           logs_record.validate("Hello"))
