@@ -183,9 +183,5 @@ def processing_data():
         i += 1
 
 
-
-
-
-
 if __name__ == "__main__":
     processing_data()

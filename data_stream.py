@@ -1,0 +1,214 @@
+from abc import abstractmethod, ABC
+import typing
+from typing import Any
+
+
+class DataProcessor(ABC):
+    def __init__(self):
+        self.rank = 0
+        self.out_list = []
+
+    @abstractmethod
+    def validate(self, data: Any) -> bool:
+        pass
+
+    @abstractmethod
+    def ingest(self, data: Any) -> None:
+        pass
+
+    def output(self) -> tuple[int, str]:
+        try:
+            extract: tuple[int, str] = (self.out_list.pop(0),
+                                        self.out_list.pop(0))
+            return extract
+        except IndexError as e:
+            print("\nThere is (left) nothing to extract:", e)
+            return (-1, "ERROR")
+
+
+class NumericProcessor(DataProcessor):
+
+    def validate(self, data: Any) -> bool:
+        if data.__class__ == int:
+            return True
+        elif data.__class__ == float:
+            return True
+        elif data.__class__ == list:
+            for num in data:
+                if num.__class__ != int and num.__class__ != float:
+                    return False
+            return True
+        return False
+
+    def ingest(self, data: Any) -> None:
+        if self.validate(data) is False:
+            raise ValueError
+            return
+        if data.__class__ != list:
+            self.out_list.append(self.rank)
+            self.out_list.append(str(data))
+            self.rank += 1
+
+        else:
+            for number in data:
+                self.out_list.append(self.rank)
+                self.out_list.append(str(number))
+                self.rank += 1
+
+
+class TextProcessor(DataProcessor):
+
+    def validate(self, data: Any) -> bool:
+        if data.__class__ == str:
+            return True
+        elif data.__class__ == list:
+            for num in data:
+                if num.__class__ != str:
+                    return False
+            return True
+        return False
+
+    def ingest(self, data: Any) -> None:
+        if self.validate(data) is False:
+            raise ValueError
+            return
+        if data.__class__ != list:
+            self.out_list.append(self.rank)
+            self.out_list.append(data)
+            self.rank += 1
+
+        else:
+            for string in data:
+                self.out_list.append(self.rank)
+                self.out_list.append(string)
+                self.rank += 1
+
+
+class LogProcessor(DataProcessor):
+
+    def validate(self, data: Any) -> bool:
+        if data.__class__ == dict:
+            for key, value in data.items():
+                if key.__class__ != str or value.__class__ != str:
+                    return False
+            return True
+        elif data.__class__ == list:
+            for key in data:
+                if key.__class__ != dict:
+                    return False
+                for key, value in data:
+                    if key.__class__ != str or value.__class__ != str:
+                        return False
+            return True
+        return False
+
+    def ingest(self, data: Any) -> None:
+        if self.validate(data) is False:
+            raise ValueError
+            return
+        if data.__class__ == dict:
+            next_key = True
+            for key, value in data.items():
+                if next_key is True:
+                    previous = key
+                    next_key = False
+                else:
+                    self.out_list.append(self.rank)
+                    self.out_list.append(f"{data[previous]}: {data[key]}")
+                    self.rank += 1
+                    next_key = True
+
+        else:
+            for item in data:
+                next_key = True
+                for key, value in item.items():
+                    if next_key is True:
+                        previous = key
+                        next_key = False
+                    else:
+                        self.out_list.append(self.rank)
+                        self.out_list.append(f"{item[previous]}: {item[key]}")
+                        self.rank += 1
+                        next_key = True
+
+
+class DataStream:
+    def __init__(self):
+        self._proc = []
+
+    def register_processor(self, proc: DataProcessor) -> None:
+        self._proc.append(proc)
+
+    def process_stream(self, stream: list[typing.Any]) -> None:
+        if len(self._proc) == 0:
+            print("No processor found, no data")
+            return
+        for element in stream:
+            accepted = False
+            for processor in self._proc:
+                if processor.validate(element) is True:
+                    processor.ingest(element)
+                    accepted = True
+                if accepted is False:
+                    print("DataStream error - Can't process element"
+                          " in stream: ", element)
+
+    def print_processor_stats(self) -> None:
+        print("== DataStream statistics ==")
+        if len(self._proc) == 0:
+            print("No processor found, no data")
+            return
+        else:
+            for processor in self._proc:
+                print(f"{processor.__class__.__name__}:"
+                      f" total {processor.rank} items processed, remaining"
+                      f" {int(len(processor.out_list) / 2)} on processor")
+
+
+def processing_data():
+    print("=== Code Nexus - Data Stream ===\n")
+    print("Initialize Data Stream...")
+    mediator = DataStream()
+    mediator.print_processor_stats()
+    print("\nRegistering Numeric Processor")
+    data_batch = [
+        'Hello world', [3.14, -1, 2.71],
+        [{
+            'log_level': 'WARNING',
+            'log_message': 'Telnet access! Use ssh instead'
+            },
+         {
+            'log_level': 'INFO', 'log_message': 'User wil isconnected'
+            }], 42, ['Hi', 'five']]
+    print("\nSend first batch of data on stream: ", data_batch)
+    num_proc = NumericProcessor()
+    mediator.register_processor(num_proc)
+    mediator.process_stream(data_batch)
+    mediator.print_processor_stats()
+    print("\nRegistering other data processors")
+    text_proc = TextProcessor()
+    mediator.register_processor(text_proc)
+    log_proc = LogProcessor()
+    mediator.register_processor(log_proc)
+    print("Send the same batch again")
+    mediator.process_stream(data_batch)
+    mediator.print_processor_stats()
+    print("\nConsume some elements from the data"
+          " processors: Numeric 3, Text 2, Log 1")
+    i = 0
+    while i < 3:
+        NumericProcessor.output(num_proc)
+        i += 1
+    i = 0
+    while i < 2:
+        TextProcessor.output(text_proc)
+        i += 1
+    i = 0
+    while i < 1:
+        LogProcessor.output(log_proc)
+        i += 1
+    mediator.print_processor_stats()
+
+
+if __name__ == "__main__":
+    processing_data()
