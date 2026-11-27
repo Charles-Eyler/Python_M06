@@ -5,7 +5,8 @@ from typing import Any
 class DataProcessor(ABC):
     def __init__(self):
         self.rank = 0
-        self.out_list = []
+        self.rank_list: list[int] = []
+        self.out_list: list[Any] = []
 
     @abstractmethod
     def validate(self, data: Any) -> bool:
@@ -17,7 +18,7 @@ class DataProcessor(ABC):
 
     def output(self) -> tuple[int, str]:
         try:
-            extract: tuple[int, str] = (self.out_list.pop(0),
+            extract: tuple[int, str] = (self.rank_list.pop(0),
                                         self.out_list.pop(0))
             return extract
         except IndexError as e:
@@ -44,13 +45,13 @@ class NumericProcessor(DataProcessor):
             raise ValueError
             return
         if data.__class__ != list:
-            self.out_list.append(self.rank)
+            self.rank_list.append(self.rank)
             self.out_list.append(str(data))
             self.rank += 1
 
         else:
             for number in data:
-                self.out_list.append(self.rank)
+                self.rank_list.append(self.rank)
                 self.out_list.append(str(number))
                 self.rank += 1
 
@@ -72,13 +73,13 @@ class TextProcessor(DataProcessor):
             raise ValueError
             return
         if data.__class__ != list:
-            self.out_list.append(self.rank)
+            self.rank_list.append(self.rank)
             self.out_list.append(data)
             self.rank += 1
 
         else:
             for string in data:
-                self.out_list.append(self.rank)
+                self.rank_list.append(self.rank)
                 self.out_list.append(string)
                 self.rank += 1
 
@@ -111,7 +112,7 @@ class LogProcessor(DataProcessor):
                     previous = key
                     next_key = False
                 else:
-                    self.out_list.append(self.rank)
+                    self.rank_list.append(self.rank)
                     self.out_list.append(f"{data[previous]}: {data[key]}")
                     self.rank += 1
                     next_key = True
@@ -124,7 +125,7 @@ class LogProcessor(DataProcessor):
                         previous = key
                         next_key = False
                     else:
-                        self.out_list.append(self.rank)
+                        self.rank_list.append(self.rank)
                         self.out_list.append(f"{item[previous]}: {item[key]}")
                         self.rank += 1
                         next_key = True
