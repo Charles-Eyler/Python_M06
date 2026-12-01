@@ -22,7 +22,7 @@ class DataProcessor(ABC):
                                         self.out_list.pop(0))
             return extract
         except IndexError as e:
-            print("\nThere is (left) nothing to extract:", e)
+            print("\nThere is nothing (left) to extract:", e)
             return (-1, "ERROR")
 
 

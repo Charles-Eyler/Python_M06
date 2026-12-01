@@ -23,7 +23,7 @@ class DataProcessor(ABC):
                                         self.out_list.pop(0))
             return extract
         except IndexError as e:
-            print("\nThere is (left) nothing to extract:", e)
+            print("\nThere is nothing (left) to extract:", e)
             return (-1, "ERROR")
 
 
@@ -166,10 +166,15 @@ class DataStream:
                       f" {len(processor.rank_list)} on processor")
 
     def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
-        i = 0
-        for process in self._proc:
+        for proccess in self._proc:
+            i = 0
+            list_output: list[Any] = []
             while i < nb:
-                plugin.process_output(process.output())
+                if len(proccess.self.out_list) == 0:
+                    return
+                list_output.append(proccess.output())
+                i += 1
+            plugin.process_output(list_output)
 
 
 class ExportPlugin(Protocol):
@@ -180,11 +185,14 @@ class ExportPlugin(Protocol):
 
 class ExportCVS(ExportPlugin):
     def process_output(self, data: list[tuple[int, str]]) -> None:
-        i = 0
-        for item in data:
-            while i < len(data):
-                cvs_format = "," + item[i]
-                i += 1
+        cvs_format = ""
+        first = False
+        for num, string in data:
+            if first is False:
+                cvs_format = cvs_format + string
+                first = True
+            else:
+                cvs_format = f"{cvs_format}," + string
         print("CVS Output:")
         print(cvs_format)
 
@@ -193,7 +201,7 @@ class ExportJSON(ExportPlugin):
     def process_output(self, data: list[tuple[int, str]]) -> None:
         json_prefix = "item_"
         json_format = [f"{json_prefix}{rank}: {item}" for rank, item in data]
-        print("CVS Output:")
+        print("JSON Output:")
         print(json_format)
 
 
@@ -225,6 +233,22 @@ def processing_data():
     cvs_output = ExportCVS()
     json_output = ExportJSON()
     mediator.output_pipeline(3, cvs_output)
+    mediator.print_processor_stats()
+    data2_batch = [
+        21, ['I love AI', 'LLMs are wonderful', 'Stay healthy'],
+        [
+            {'log_level': ' ERROR', 'log_message': '500 server crash'},
+            {'log_level': 'NOTICE', 'log_message': 'Certificateexpires in '
+                '10 days'}
+        ],
+        [32, 42, 64, 84, 128, 168], 'World hello'
+             ]
+    print("\nSend another batch of data: ", data2_batch)
+    mediator.process_stream(data2_batch)
+    mediator.print_processor_stats()
+    print("\nSend 5 processed data from each processor to a JSON plugin:")
+    mediator.output_pipeline(5, json_output)
+    mediator.print_processor_stats()
 
 
 if __name__ == "__main__":
