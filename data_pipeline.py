@@ -1,10 +1,9 @@
 from abc import abstractmethod, ABC
-import typing
 from typing import Any, Protocol
 
 
 class DataProcessor(ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         self.rank = 0
         self.rank_list: list[int] = []
         self.out_list: list[Any] = []
@@ -22,8 +21,7 @@ class DataProcessor(ABC):
             extract: tuple[int, str] = (self.rank_list.pop(0),
                                         self.out_list.pop(0))
             return extract
-        except IndexError as e:
-            print("\nThere is nothing (left) to extract:", e)
+        except IndexError:
             return (-1, "ERROR")
 
 
@@ -41,10 +39,7 @@ class NumericProcessor(DataProcessor):
             return True
         return False
 
-    def ingest(self, data: Any) -> None:
-        if self.validate(data) is False:
-            raise ValueError
-            return
+    def ingest(self, data: int | float | list[int | float]) -> None:
         if data.__class__ != list:
             self.rank_list.append(self.rank)
             self.out_list.append(str(data))
@@ -94,10 +89,10 @@ class LogProcessor(DataProcessor):
                     return False
             return True
         elif data.__class__ == list:
-            for key in data:
-                if key.__class__ != dict:
+            for entry in data:
+                if entry.__class__ != dict:
                     return False
-                for key, value in data:
+                for key, value in entry.items():
                     if key.__class__ != str or value.__class__ != str:
                         return False
             return True
@@ -133,50 +128,6 @@ class LogProcessor(DataProcessor):
                         next_key = True
 
 
-class DataStream:
-    def __init__(self):
-        self._proc = []
-
-    def register_processor(self, proc: DataProcessor) -> None:
-        self._proc.append(proc)
-
-    def process_stream(self, stream: list[typing.Any]) -> None:
-        if len(self._proc) == 0:
-            print("No processor found, no data")
-            return
-        for element in stream:
-            accepted = False
-            for processor in self._proc:
-                if processor.validate(element) is True:
-                    processor.ingest(element)
-                    accepted = True
-                if accepted is False:
-                    print("DataStream error - Can't process element"
-                          " in stream: ", element)
-
-    def print_processor_stats(self) -> None:
-        print("== DataStream statistics ==")
-        if len(self._proc) == 0:
-            print("No processor found, no data")
-            return
-        else:
-            for processor in self._proc:
-                print(f"{processor.__class__.__name__}:"
-                      f" total {processor.rank} items processed, remaining"
-                      f" {len(processor.rank_list)} on processor")
-
-    def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
-        for proccess in self._proc:
-            i = 0
-            list_output: list[Any] = []
-            while i < nb:
-                if len(proccess.self.out_list) == 0:
-                    return
-                list_output.append(proccess.output())
-                i += 1
-            plugin.process_output(list_output)
-
-
 class ExportPlugin(Protocol):
 
     def process_output(self, data: list[tuple[int, str]]) -> None:
@@ -188,6 +139,8 @@ class ExportCVS(ExportPlugin):
         cvs_format = ""
         first = False
         for num, string in data:
+            if num == -1:
+                break
             if first is False:
                 cvs_format = cvs_format + string
                 first = True
@@ -200,9 +153,52 @@ class ExportCVS(ExportPlugin):
 class ExportJSON(ExportPlugin):
     def process_output(self, data: list[tuple[int, str]]) -> None:
         json_prefix = "item_"
-        json_format = [f"{json_prefix}{rank}: {item}" for rank, item in data]
+        json_format = [f"{json_prefix}{rank}: {item}" for rank, item in data
+                       if rank != -1]
         print("JSON Output:")
         print(json_format)
+
+
+class DataStream:
+    def __init__(self):
+        self._proc = []
+
+    def register_processor(self, proc: DataProcessor) -> None:
+        self._proc.append(proc)
+
+    def process_stream(self, stream: list[Any]) -> None:
+        if len(self._proc) == 0:
+            print("No processor found, no data")
+            return
+        for element in stream:
+            accepted = False
+            for processor in self._proc:
+                if processor.validate(element) is True:
+                    processor.ingest(element)
+                    accepted = True
+            if accepted is False:
+                print("DataStream error - Can't process element"
+                      " in stream: ", element)
+
+    def print_processor_stats(self) -> None:
+        print("\n== DataStream statistics ==")
+        if len(self._proc) == 0:
+            print("No processor found, no data")
+            return
+        else:
+            for processor in self._proc:
+                print(f"{processor.__class__.__name__}:"
+                      f" total {processor.rank} items processed, remaining"
+                      f" {len(processor.rank_list)} on processor")
+
+    def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
+        for process in self._proc:
+            i = 0
+            list_output: list[Any] = []
+            while i < nb:
+                list_output.append(process.output())
+                i += 1
+            plugin.process_output(list_output)
 
 
 def processing_data():
@@ -221,7 +217,7 @@ def processing_data():
             'log_message': 'Telnet access! Use ssh instead'
             },
          {
-            'log_level': 'INFO', 'log_message': 'User wil isconnected'
+            'log_level': 'INFO', 'log_message': 'User wil is connected'
             }], 42, ['Hi', 'five']]
     print("\nSend first batch of data on stream: ", data_batch)
     mediator.register_processor(num_proc)

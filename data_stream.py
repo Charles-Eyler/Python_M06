@@ -1,10 +1,9 @@
 from abc import abstractmethod, ABC
-import typing
 from typing import Any
 
 
 class DataProcessor(ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         self.rank = 0
         self.rank_list: list[int] = []
         self.out_list: list[Any] = []
@@ -94,10 +93,10 @@ class LogProcessor(DataProcessor):
                     return False
             return True
         elif data.__class__ == list:
-            for key in data:
-                if key.__class__ != dict:
+            for entry in data:
+                if entry.__class__ != dict:
                     return False
-                for key, value in data:
+                for key, value in entry.items():
                     if key.__class__ != str or value.__class__ != str:
                         return False
             return True
@@ -140,7 +139,7 @@ class DataStream:
     def register_processor(self, proc: DataProcessor) -> None:
         self._proc.append(proc)
 
-    def process_stream(self, stream: list[typing.Any]) -> None:
+    def process_stream(self, stream: list[Any]) -> None:
         if len(self._proc) == 0:
             print("No processor found, no data")
             return
@@ -150,9 +149,9 @@ class DataStream:
                 if processor.validate(element) is True:
                     processor.ingest(element)
                     accepted = True
-                if accepted is False:
-                    print("DataStream error - Can't process element"
-                          " in stream: ", element)
+            if accepted is False:
+                print("DataStream error - Can't process element"
+                      " in stream: ", element)
 
     def print_processor_stats(self) -> None:
         print("== DataStream statistics ==")

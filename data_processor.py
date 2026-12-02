@@ -3,7 +3,7 @@ from typing import Any
 
 
 class DataProcessor(ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         self.rank = 0
         self.rank_list: list[int] = []
         self.out_list: list[Any] = []
@@ -68,10 +68,9 @@ class TextProcessor(DataProcessor):
             return True
         return False
 
-    def ingest(self, data: Any) -> None:
+    def ingest(self, data: str | list[str]) -> None:
         if self.validate(data) is False:
             raise ValueError
-            return
         if data.__class__ != list:
             self.rank_list.append(self.rank)
             self.out_list.append(data)
@@ -93,18 +92,18 @@ class LogProcessor(DataProcessor):
                     return False
             return True
         elif data.__class__ == list:
-            for key in data:
-                if key.__class__ == dict:
-                    for key, value in data:
-                        if key.__class__ != str or value.__class__ != str:
-                            return False
+            for entry in data:
+                if entry.__class__ != dict:
+                    return False
+                for key, value in entry.items():
+                    if key.__class__ != str or value.__class__ != str:
+                        return False
             return True
         return False
 
-    def ingest(self, data: Any) -> None:
+    def ingest(self, data: dict[str, str] | list[dict[str, str]]) -> None:
         if self.validate(data) is False:
             raise ValueError
-            return
         if data.__class__ == dict:
             next_key = True
             for key, value in data.items():
@@ -117,21 +116,21 @@ class LogProcessor(DataProcessor):
                     self.rank += 1
                     next_key = True
 
-        else:
-            for item in data:
+        elif data.__class__ == list:
+            for elem in data:
                 next_key = True
-                for key, value in item.items():
+                for key, value in elem.items():
                     if next_key is True:
                         previous = key
                         next_key = False
                     else:
                         self.rank_list.append(self.rank)
-                        self.out_list.append(f"{item[previous]}: {item[key]}")
+                        self.out_list.append(f"{elem[previous]}: {elem[key]}")
                         self.rank += 1
                         next_key = True
 
 
-def processing_data():
+def processing_data() -> None:
     i = 0
     num_data = NumericProcessor()
     print("=== Code Nexus - Data Processor ===\n")
@@ -152,7 +151,7 @@ def processing_data():
     print(" Extracting 3 values...")
     while i < 3:
         rank, num = list_of_numbers.output()
-        print(f" Extracting {rank}: {num}")
+        print(f" Numeric value {rank}: {num}")
         i += 1
     str_data = TextProcessor()
     print("\nTesting Text Processor...")
@@ -163,14 +162,14 @@ def processing_data():
     str_list.ingest(word_list)
     i = 0
     print(" Extracting 2 values...")
-    while i < 2:
+    while i < 1:
         rank, str = str_list.output()
-        print(f" Extracting {rank}: {str}")
+        print(f" Text value {rank}: {str}")
         i += 1
     logs_record = LogProcessor()
     logs = [
         {'log_level': 'NOTICE', 'log_message': 'Connection to server'},
-        {'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}]
+        {'log_level': 'ERROR', 'log_message': 'Unauthorized acccess!!'}]
     print("\nTesting Log Processor...")
     print(" Trying to validate input \'Hello\':",
           logs_record.validate("Hello"))
@@ -180,7 +179,7 @@ def processing_data():
     i = 0
     while i < 2:
         rank, log = logs_record.output()
-        print(f" Extracting {rank}: {log}")
+        print(f" Log Entry {rank}: {log}")
         i += 1
 
 
