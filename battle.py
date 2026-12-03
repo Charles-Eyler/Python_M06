@@ -6,7 +6,7 @@ flame_fac = FlameFactory()
 transform_fac = TransformFactory()
 
 
-def show_case(factory: CreatureFactory) -> None:
+def show_case(factory: CreatureFactory):
     print("Testing factory")
     base_creature = factory.creature_base()
     evolved_creature = factory.creature_evolve()
@@ -24,7 +24,7 @@ def battle_royale(flame: FlameFactory, trans: TransformFactory):
     base_flame.describe()
     print("vs.")
     base_trans.describe()
-    print("fight!")
+    print(" fight!")
     base_flame.attack()
     base_trans.attack()
 

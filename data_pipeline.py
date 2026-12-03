@@ -160,8 +160,8 @@ class ExportJSON(ExportPlugin):
 
 
 class DataStream:
-    def __init__(self):
-        self._proc = []
+    def __init__(self) -> None:
+        self._proc: list[DataProcessor] = []
 
     def register_processor(self, proc: DataProcessor) -> None:
         self._proc.append(proc)
@@ -201,7 +201,7 @@ class DataStream:
             plugin.process_output(list_output)
 
 
-def processing_data():
+def processing_data() -> None:
     print("=== Code Nexus - Data Stream ===\n")
     print("Initialize Data Stream...")
     mediator = DataStream()
