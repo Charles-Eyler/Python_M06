@@ -1,5 +1,4 @@
-from ex3.creature_factories import TransformFactory
-from ex3.creature_factories import CreatureFactory
+from ex3.creature_factories import TransformCapability, Creature
 from abc import ABC, abstractmethod
 
 
@@ -20,7 +19,7 @@ class BattleStrategy(ABC):
 class NormalStrategy(BattleStrategy):
 
     def is_valid(self, creature) -> bool:
-        return isinstance(creature, CreatureFactory)
+        return isinstance(creature, Creature)
 
     def act(self, creature) -> None:
         if self.is_valid(creature) is True:
@@ -32,11 +31,11 @@ class NormalStrategy(BattleStrategy):
 class AgressiveStrategy(BattleStrategy):
 
     def is_valid(self, creature) -> bool:
-        return isinstance(creature, TransformFactory)
+        return isinstance(creature, TransformCapability)
 
     def act(self, creature) -> None:
         if self.is_valid(creature) is True:
-            creature.tranform()
+            creature.transform()
             creature.attack()
             creature.revert()
         else:
